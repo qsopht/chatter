@@ -4,8 +4,10 @@
   "description": "Create a generative chatter application that generates similar words based on a given word.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js",
+    "start": "cross-env PORT=3001 node agent-a.js",
+    "start:agent-a": "cross-env PORT=3001 node agent-a.js",
+    "start:agent-b": "cross-env PORT=3002 node agent-b.js",
+    "dev": "concurrently \"cross-env PORT=3001 node agent-a.js\" \"cross-env PORT=3002 node agent-b.js\"",
     "build": "echo Build step not required for this app",
     "build:azure": "echo Build step not required for this app"
   },
@@ -17,8 +19,12 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "express": "^4.18.2",
     "cors": "^2.8.5",
-    "dotenv": "^16.0.3"
+    "dotenv": "^16.0.3",
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "cross-env": "^7.0.3"
   }
 }

@@ -1,5 +1,6 @@
 const form = document.getElementById('storyForm');
 const promptInput = document.getElementById('promptInput');
+const sentenceCountInput = document.getElementById('sentenceCount');
 const responseSection = document.getElementById('responseSection');
 const errorMessage = document.getElementById('errorMessage');
 const spinner = document.getElementById('spinner');
@@ -14,6 +15,7 @@ form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const prompt = promptInput.value.trim();
+    const sentenceCount = Math.min(Math.max(parseInt(sentenceCountInput.value) || 5, 1), 10);
 
     if (!prompt) {
         showError('Please enter a story prompt.');
@@ -27,83 +29,74 @@ form.addEventListener('submit', async (e) => {
     hideError();
 
     try {
-        await fetchNextOptions();
         displayStory();
         promptInput.value = '';
+        promptInput.disabled = true;
+        sentenceCountInput.disabled = true;
+        submitButton.disabled = true;
+        
+        // Auto-generate sentences based on user input
+        await autoContinueStory(sentenceCount);
+        
+        promptInput.disabled = false;
+        sentenceCountInput.disabled = false;
+        submitButton.disabled = false;
     } catch (error) {
         showError(`Error: ${error.message}`);
+        promptInput.disabled = false;
+        sentenceCountInput.disabled = false;
+        submitButton.disabled = false;
     } finally {
         showLoading(false);
     }
 });
 
-async function fetchNextOptions() {
-    const res = await fetch('/api/continue-story', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ story: currentStory })
-    });
+async function autoContinueStory(iterations) {
+    for (let i = 0; i < iterations; i++) {
+        try {
+            updateProgress(`Generating sentence ${i + 1} of ${iterations}...`);
+            showLoading(true);
+            
+            const res = await fetch('/api/auto-continue', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ story: currentStory })
+            });
 
-    if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || `API request failed: ${res.statusText}`);
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.error || `API request failed: ${res.statusText}`);
+            }
+
+            const data = await res.json();
+            currentStory = data.newStory;
+            displayStory();
+            
+            // Small delay between iterations for readability
+            await new Promise(resolve => setTimeout(resolve, 1000));
+        } catch (error) {
+            console.error('Auto-continue error:', error);
+            throw error;
+        } finally {
+            showLoading(false);
+        }
     }
+    
+    hideProgress();
+    displayFinalMessage(`Story complete! ${iterations} sentences have been automatically generated.`);
+}
 
-    const data = await res.json();
-    displayOptions(data.options);
+async function fetchNextOptions() {
+    // Deprecated - kept for backwards compatibility
+    // Now using auto-continue instead
+    return;
 }
 
 function displayOptions(options) {
-    // Remove previous options container if it exists
-    if (optionsContainer) {
-        optionsContainer.remove();
-    }
-    
-    // Create options container
-    optionsContainer = document.createElement('div');
-    optionsContainer.style.marginTop = '20px';
-    optionsContainer.style.paddingTop = '15px';
-    optionsContainer.style.borderTop = '1px solid #444444';
-    
-    const title = document.createElement('h5');
-    title.textContent = 'Choose the next sentence:';
-    title.style.marginBottom = '15px';
-    title.style.color = '#ffffff';
-    optionsContainer.appendChild(title);
-    
-    const buttonsContainer = document.createElement('div');
-    buttonsContainer.style.display = 'flex';
-    buttonsContainer.style.flexDirection = 'column';
-    buttonsContainer.style.gap = '10px';
-    
-    options.forEach((option, index) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn btn-outline-light w-100 text-start';
-        btn.style.padding = '12px 16px';
-        btn.style.justifyContent = 'flex-start';
-        btn.style.whiteSpace = 'normal';
-        btn.style.textAlign = 'left';
-        btn.textContent = option;
-        btn.onclick = () => selectSentence(option);
-        buttonsContainer.appendChild(btn);
-    });
-    
-    optionsContainer.appendChild(buttonsContainer);
-    storySection.appendChild(optionsContainer);
-}
-
-function selectSentence(sentence) {
-    currentStory += ' ' + sentence;
-    displayStory();
-    
-    // Fetch new options
-    showLoading(true);
-    fetchNextOptions()
-        .catch(error => showError(`Error: ${error.message}`))
-        .finally(() => showLoading(false));
+    // Deprecated - no longer showing options in auto-continue mode
+    return;
 }
 
 function displayStory() {
@@ -135,4 +128,40 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+}
+
+function updateProgress(message) {
+    let progressDiv = document.getElementById('progressDiv');
+    if (!progressDiv) {
+        progressDiv = document.createElement('div');
+        progressDiv.id = 'progressDiv';
+        progressDiv.style.marginTop = '15px';
+        progressDiv.style.padding = '10px';
+        progressDiv.style.backgroundColor = '#3a3a3a';
+        progressDiv.style.borderRadius = '6px';
+        progressDiv.style.color = '#87ceeb';
+        progressDiv.style.fontSize = '14px';
+        storySection.appendChild(progressDiv);
+    }
+    progressDiv.textContent = message;
+}
+
+function hideProgress() {
+    const progressDiv = document.getElementById('progressDiv');
+    if (progressDiv) {
+        progressDiv.remove();
+    }
+}
+
+function displayFinalMessage(message) {
+    const msgDiv = document.createElement('div');
+    msgDiv.style.marginTop = '20px';
+    msgDiv.style.padding = '15px';
+    msgDiv.style.backgroundColor = '#2a5a2a';
+    msgDiv.style.borderRadius = '6px';
+    msgDiv.style.color = '#90ee90';
+    msgDiv.style.fontSize = '16px';
+    msgDiv.style.textAlign = 'center';
+    msgDiv.textContent = message;
+    storySection.appendChild(msgDiv);
 }

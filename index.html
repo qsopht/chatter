@@ -120,6 +120,25 @@
                             rows="3"
                         ></textarea>
                     </div>
+                    <div class="mb-3">
+                        <label for="sentenceCount" class="form-label text-white">Number of sentences to generate:</label>
+                        <select 
+                            class="form-select form-select-lg" 
+                            id="sentenceCount"
+                            required
+                        >
+                            <option value="1">1 sentence</option>
+                            <option value="2">2 sentences</option>
+                            <option value="3">3 sentences</option>
+                            <option value="4">4 sentences</option>
+                            <option value="5" selected>5 sentences (default)</option>
+                            <option value="6">6 sentences</option>
+                            <option value="7">7 sentences</option>
+                            <option value="8">8 sentences</option>
+                            <option value="9">9 sentences</option>
+                            <option value="10">10 sentences</option>
+                        </select>
+                    </div>
                     <button type="submit" class="btn btn-dark btn-lg w-100 text-white border-secondary">
                         <span class="spinner" id="spinner">
                             <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>

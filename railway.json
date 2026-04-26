@@ -1,0 +1,22 @@
+{
+  "services": [
+    {
+      "name": "agent-a",
+      "root": ".",
+      "startCommand": "node agent-a.js",
+      "buildCommand": "npm install",
+      "environmentVariables": {
+        "PORT": "3001"
+      }
+    },
+    {
+      "name": "agent-b",
+      "root": ".",
+      "startCommand": "node agent-b.js",
+      "buildCommand": "npm install",
+      "environmentVariables": {
+        "PORT": "3002"
+      }
+    }
+  ]
+}
