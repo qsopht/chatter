@@ -100,6 +100,70 @@
             border-radius: 8px;
             border: 1px solid #444444;
         }
+        .console-panel {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #0a0a0a;
+            border: 1px solid #333333;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+        }
+        .console-panel.show {
+            display: block;
+        }
+        .console-panel h6 {
+            color: #87ceeb;
+            margin-top: 0;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+        }
+        .console-log {
+            margin-bottom: 8px;
+            padding: 4px 8px;
+            border-left: 2px solid #444444;
+            padding-left: 10px;
+        }
+        .console-log.agent-a {
+            color: #90ee90;
+            border-left-color: #90ee90;
+        }
+        .console-log.agent-b {
+            color: #ffa500;
+            border-left-color: #ffa500;
+        }
+        .console-log.info {
+            color: #87ceeb;
+            border-left-color: #87ceeb;
+        }
+        .console-log.error {
+            color: #ff6b6b;
+            border-left-color: #ff6b6b;
+        }
+        .console-log.timestamp {
+            color: #666666;
+            font-size: 0.75rem;
+            margin-right: 8px;
+        }
+        .console-clear {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            margin-top: 8px;
+            background-color: #1a1a1a;
+            border: 1px solid #444444;
+            color: #87ceeb;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .console-clear:hover {
+            background-color: #2a2a2a;
+        }
     </style>
 </head>
 <body>
@@ -154,6 +218,11 @@
                 <div class="story-section" id="storySection">
                     <h5>Your Story:</h5>
                     <div class="story-content" id="storyContent"></div>
+                    <div class="console-panel" id="consolePanel">
+                        <h6>Agent Interactions</h6>
+                        <div id="consoleLogs"></div>
+                        <button class="console-clear" id="consoleClear">Clear Console</button>
+                    </div>
                 </div>
             </div>
         </div>

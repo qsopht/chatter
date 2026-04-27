@@ -40,7 +40,7 @@ console.log(`Model: ${LLM_CONFIG.model}`);
 console.log(`Agent B URL: ${AGENT_B_URL}`);
 
 // Helper function to generate options from LLM
-async function generateStoryOptions(story) {
+async function generateStoryOptions(story, interactionLog = []) {
     const prompt = `You are a creative story writer. Given the following story beginning, generate exactly 3-5 possible next sentences that continue the story naturally. Each sentence should be engaging and move the plot forward.
 
 Story so far: "${story}"
@@ -101,6 +101,7 @@ Return ONLY the sentences, one per line, numbered 1 through N. Do not include an
     
     // Call Agent B to enhance the suggestions
     console.log('[Agent A] Sending options to Agent B for enhancement...');
+    interactionLog.push('[Agent B] Enhancing story options for creativity and engagement...');
     let enhancedOptions = sentences;
     
     try {
@@ -118,24 +119,29 @@ Return ONLY the sentences, one per line, numbered 1 through N. Do not include an
             const enhancedData = await agentBResponse.json();
             enhancedOptions = enhancedData.options || sentences;
             console.log('[Agent A] Successfully received enhanced options from Agent B');
+            interactionLog.push('[Agent B] ✓ Enhancement complete');
         } else {
             console.warn('[Agent A] Agent B enhancement failed, using original options');
+            interactionLog.push('[Agent A] Agent B enhancement unavailable, using original options');
         }
     } catch (error) {
         console.warn('[Agent A] Could not reach Agent B, using original options:', error.message);
+        interactionLog.push(`[Agent A] Agent B unreachable: ${error.message}`);
     }
 
     return enhancedOptions;
 }
 
 // Helper function to select the best sentence using LLM
-async function selectBestSentence(story, options) {
+async function selectBestSentence(story, options, interactionLog = []) {
     const optionsText = options.map((opt, i) => `${i + 1}. ${opt}`).join('\n');
     
     console.log('[Agent A] Requesting validation feedback from Agent B...');
+    interactionLog.push('[Agent A] Requesting validation from Agent B...');
     
     // Request validation from Agent B
     let validationFeedback = {};
+    let agentBResponded = false;
     try {
         const validationResponse = await fetch(`${AGENT_B_URL}/api/validate-options`, {
             method: 'POST',
@@ -151,13 +157,23 @@ async function selectBestSentence(story, options) {
         if (validationResponse.ok) {
             const validationData = await validationResponse.json();
             validationFeedback = validationData.validationFeedback || {};
+            agentBResponded = true;
             console.log('[Agent A] Received validation feedback from Agent B');
-            console.log('[Agent B Validation]:', validationData.rawFeedback.substring(0, 200) + '...');
+            interactionLog.push('[Agent B] Validating story options for consistency, tone, and engagement...');
+            
+            // Extract validation summary from rawFeedback
+            if (validationData.rawFeedback) {
+                const feedbackPreview = validationData.rawFeedback.substring(0, 150);
+                interactionLog.push(`[Agent B] Validation complete: "${feedbackPreview}..."`);
+                console.log('[Agent B Validation]:', validationData.rawFeedback.substring(0, 200) + '...');
+            }
         } else {
             console.warn('[Agent A] Agent B validation failed, proceeding with basic selection');
+            interactionLog.push('[Agent A] Agent B validation unavailable, using basic selection');
         }
     } catch (error) {
         console.warn('[Agent A] Could not get validation from Agent B:', error.message);
+        interactionLog.push(`[Agent A] Agent B unreachable: ${error.message}`);
     }
 
     // Now use validation feedback to make selection
@@ -196,7 +212,13 @@ Return ONLY the number of the best option (1-${options.length}). Do not include 
     const url = new URL(LLM_CONFIG.endpoint);
     url.searchParams.append('subscription-key', LLM_CONFIG.apiKey);
 
-    console.log('[Agent A] Selecting best option based on Agent B validation...');
+    if (agentBResponded) {
+        console.log('[Agent A] Selecting best option based on Agent B validation...');
+        interactionLog.push('[Agent A] Selecting best option based on Agent B validation...');
+    } else {
+        console.log('[Agent A] Selecting best option (using basic criteria)...');
+        interactionLog.push('[Agent A] Selecting best option (Agent B unavailable)...');
+    }
 
     const response = await fetch(url.toString(), {
         method: 'POST',
@@ -206,6 +228,7 @@ Return ONLY the number of the best option (1-${options.length}). Do not include 
 
     if (!response.ok) {
         console.error('Selection API Error:', response.status);
+        interactionLog.push('[Agent A] Selection error - using first option');
         // Default to first option if selection fails
         return options[0];
     }
@@ -228,6 +251,7 @@ Return ONLY the number of the best option (1-${options.length}). Do not include 
     
     console.log(`[Agent A] Selected sentence: "${selected}"`);
     console.log('[Agent A] ✓ Agent collaboration complete - both agents agreed on sentence selection');
+    interactionLog.push(`[Agent A] ✓ Selected: "${selected.substring(0, 50)}..."`);
     return selected;
 }
 
@@ -258,21 +282,26 @@ app.post('/api/auto-continue', async (req, res) => {
             return res.status(400).json({ error: 'Story is required' });
         }
 
+        const interactionLog = [];
+        interactionLog.push(`[Agent A] Auto-continue initiated for story: "${story.substring(0, 40)}..."`);
         console.log('[Agent A] Auto-continue called');
 
         // Generate options
-        const options = await generateStoryOptions(story);
+        interactionLog.push('[Agent A] Generating 3-5 story options...');
+        const options = await generateStoryOptions(story, interactionLog);
+        interactionLog.push(`[Agent A] Generated ${options.length} enhanced options`);
         
         if (options.length === 0) {
             return res.status(500).json({ error: 'No options generated' });
         }
 
         // Select the best sentence
-        const selectedSentence = await selectBestSentence(story, options);
+        const selectedSentence = await selectBestSentence(story, options, interactionLog);
 
         return res.json({ 
             selectedSentence: selectedSentence,
-            newStory: story + ' ' + selectedSentence
+            newStory: story + ' ' + selectedSentence,
+            interactionLog: interactionLog
         });
 
     } catch (error) {
