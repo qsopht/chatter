@@ -4,8 +4,21 @@
     "builder": "nixpacks"
   },
   "deploy": {
-    "startCommand": "node agent-a.js",
     "restartPolicyMaxRetries": 5,
     "restartPolicyWindowMs": 60000
+  },
+  "services": {
+    "agent-a": {
+      "startCommand": "PORT=3001 node agent-a.js",
+      "build": {
+        "builder": "nixpacks"
+      }
+    },
+    "agent-b": {
+      "startCommand": "PORT=3002 node agent-b.js",
+      "build": {
+        "builder": "nixpacks"
+      }
+    }
   }
 }

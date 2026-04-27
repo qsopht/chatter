@@ -38,6 +38,7 @@ console.log('LLM Configuration loaded successfully');
 console.log(`Provider: ${LLM_CONFIG.provider}`);
 console.log(`Model: ${LLM_CONFIG.model}`);
 console.log(`Agent B URL: ${AGENT_B_URL}`);
+console.log(`Environment: ${process.env.NODE_ENV || 'production'}`);
 
 // Helper function to generate options from LLM
 async function generateStoryOptions(story, interactionLog = []) {
@@ -168,11 +169,16 @@ async function selectBestSentence(story, options, interactionLog = []) {
                 console.log('[Agent B Validation]:', validationData.rawFeedback.substring(0, 200) + '...');
             }
         } else {
-            console.warn('[Agent A] Agent B validation failed, proceeding with basic selection');
+            console.warn('[Agent A] Agent B validation failed');
+            console.warn(`Response status: ${validationResponse.status} ${validationResponse.statusText}`);
+            console.warn(`Attempted URL: ${AGENT_B_URL}/api/validate-options`);
+            const errorBody = await validationResponse.text();
+            console.warn('Response body:', errorBody.substring(0, 200));
             interactionLog.push('[Agent A] Agent B validation unavailable, using basic selection');
         }
     } catch (error) {
         console.warn('[Agent A] Could not get validation from Agent B:', error.message);
+        console.warn(`Attempted to reach: ${AGENT_B_URL}/api/validate-options`);
         interactionLog.push(`[Agent A] Agent B unreachable: ${error.message}`);
     }
 
